@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TestMC — Sklep</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #55FF55;
+  --gold: #FFAA00;
+  --diamond: #55FFFF;
+  --red: #FF5555;
+  --bg: #111;
+  --card: #1a1a1a;
+  --border: #2a2a2a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: #ccc;
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  min-height: 100vh;
+  background-image: repeating-linear-gradient(0deg,transparent,transparent 31px,rgba(255,255,255,.02) 31px,rgba(255,255,255,.02) 32px),repeating-linear-gradient(90deg,transparent,transparent 31px,rgba(255,255,255,.02) 31px,rgba(255,255,255,.02) 32px);
+}
+header {
+  background: #0a0a0a;
+  border-bottom: 3px solid var(--green);
+  padding: 16px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 20px rgba(85,255,85,.15);
+  position: sticky; top: 0; z-index: 50;
+}
+.logo { font-family:'Press Start 2P',monospace; font-size:18px; color:var(--green); text-shadow:0 0 15px rgba(85,255,85,.4); }
+.logo span { color:var(--gold); }
+nav { display:flex; gap:20px; align-items:center; }
+nav a { color:#666; text-decoration:none; font-size:20px; transition:color .2s; }
+nav a:hover { color:var(--green); }
+.btn-admin-trigger { background:transparent; border:none; cursor:pointer; font-size:10px; color:#1a1a1a; padding:10px; }
+
+.hero { text-align:center; padding:50px 20px 30px; }
+.hero h1 { font-family:'Press Start 2P',monospace; font-size:24px; color:var(--green); text-shadow:0 0 20px rgba(85,255,85,.3); margin-bottom:12px; }
+.hero p { color:#666; font-size:22px; }
+.hero p span { color:var(--gold); }
+
+.tabs { display:flex; justify-content:center; gap:8px; padding:20px; flex-wrap:wrap; }
+.tab { background:var(--card); border:2px solid var(--border); color:#666; padding:8px 22px; font-family:'VT323',monospace; font-size:22px; cursor:pointer; transition:all .2s; }
+.tab:hover,.tab.active { border-color:var(--green); color:var(--green); background:rgba(85,255,85,.08); }
+
+.shop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:18px; padding:10px 40px 60px; max-width:1200px; margin:0 auto; }
+.shop-section { display:none; }
+.shop-section.on { display:block; }
+
+.pcard {
+  background:var(--card); border:2px solid var(--border); padding:20px;
+  transition:all .3s; cursor:pointer; position:relative; overflow:hidden;
+}
+.pcard::after { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:var(--c,var(--green)); transform:scaleX(0); transition:transform .3s; }
+.pcard:hover { border-color:var(--c,var(--green)); transform:translateY(-3px); box-shadow:0 6px 25px rgba(0,0,0,.5); }
+.pcard:hover::after { transform:scaleX(1); }
+.pcard-icon { font-size:52px; display:block; text-align:center; margin-bottom:14px; filter:drop-shadow(0 0 8px var(--c,var(--green))); }
+.pcard-cat { color:#555; font-size:16px; margin-bottom:5px; }
+.pcard-name { font-family:'Press Start 2P',monospace; font-size:11px; color:var(--c,var(--green)); margin-bottom:10px; line-height:1.6; }
+.perk-list { list-style:none; margin-bottom:14px; }
+.perk-list li { color:#777; font-size:17px; padding:2px 0; }
+.perk-list li::before { content:'▶ '; color:var(--c,var(--green)); font-size:12px; }
+.pcard-foot { display:flex; justify-content:space-between; align-items:center; margin-top:auto; }
+.price { font-family:'Press Start 2P',monospace; font-size:13px; color:var(--gold); }
+.price-old { color:#444; text-decoration:line-through; font-size:11px; display:block; }
+.badge { position:absolute; top:12px; right:12px; background:rgba(0,0,0,.7); border:1px solid var(--c,var(--green)); color:var(--c,var(--green)); font-size:14px; padding:2px 8px; }
+.btn-buy-card { background:transparent; border:2px solid var(--c,var(--green)); color:var(--c,var(--green)); font-family:'VT323',monospace; font-size:20px; padding:6px 16px; cursor:pointer; transition:all .2s; }
+.btn-buy-card:hover { background:var(--c,var(--green)); color:#000; }
+
+/* MODAL */
+.overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:200; align-items:center; justify-content:center; }
+.overlay.open { display:flex; }
+.modal { background:#111; border:2px solid var(--green); padding:30px; max-width:420px; width:92%; animation:mIn .2s ease; }
+@keyframes mIn { from{transform:scale(.9);opacity:0} to{transform:scale(1);opacity:1} }
+.modal h2 { font-family:'Press Start 2P',monospace; font-size:12px; color:var(--green); margin-bottom:18px; line-height:1.7; }
+.modal label { color:#666; font-size:17px; display:block; margin-bottom:4px; }
+.modal input { width:100%; background:#0a0a0a; border:2px solid #333; color:#fff; font-family:'VT323',monospace; font-size:22px; padding:9px 12px; margin-bottom:14px; outline:none; transition:border .2s; }
+.modal input:focus { border-color:var(--green); }
+.modal input::placeholder { color:#444; }
+.modal-info { background:#0a0a0a; border:1px solid #222; padding:10px 14px; margin-bottom:16px; font-size:17px; color:#666; line-height:1.6; }
+.modal-info span { color:var(--gold); }
+.modal-btns { display:flex; gap:10px; }
+.modal-btns button { flex:1; font-family:'VT323',monospace; font-size:22px; padding:10px; cursor:pointer; border:2px solid; transition:all .2s; }
+.btn-ok { background:transparent; border-color:var(--green)!important; color:var(--green); }
+.btn-ok:hover { background:var(--green); color:#000; }
+.btn-no { background:transparent; border-color:var(--red)!important; color:var(--red); }
+.btn-no:hover { background:var(--red); color:#000; }
+
+/* SUCCESS */
+.succ-box { text-align:center; }
+.succ-box .big { font-size:60px; display:block; margin-bottom:16px; }
+.succ-box h2 { font-family:'Press Start 2P',monospace; font-size:13px; color:var(--green); margin-bottom:14px; line-height:1.7; }
+.succ-box p { color:#666; font-size:18px; margin-bottom:6px; }
+.succ-box .cmd { background:#0a0a0a; border:1px solid #333; padding:8px 14px; font-size:18px; color:var(--green); margin:14px 0; word-break:break-all; }
+.prog-bar { background:#1a1a1a; height:6px; margin:16px 0; }
+.prog-fill { background:var(--green); height:6px; width:0; transition:width 3s ease; box-shadow:0 0 8px var(--green); }
+.succ-status { color:#666; font-size:17px; }
+
+/* ADMIN */
+.admin-modal { max-width:700px; width:95%; border-color:var(--gold)!important; max-height:90vh; overflow-y:auto; }
+.admin-modal h2 { color:var(--gold); border-bottom:1px solid #333; padding-bottom:12px; margin-bottom:20px; }
+.admin-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:24px; }
+.a-stat { background:#0a0a0a; border:1px solid #222; padding:14px; text-align:center; }
+.a-stat .n { font-family:'Press Start 2P',monospace; font-size:18px; color:var(--gold); display:block; margin-bottom:6px; }
+.a-stat .l { color:#555; font-size:16px; }
+.orders-table { width:100%; border-collapse:collapse; margin-top:10px; }
+.orders-table th { text-align:left; color:#555; font-size:16px; padding:6px 10px; border-bottom:1px solid #222; }
+.orders-table td { padding:8px 10px; font-size:17px; border-bottom:1px solid #1a1a1a; color:#888; }
+.orders-table tr:hover td { background:#1a1a1a; }
+.status-ok { color:var(--green); }
+.status-pend { color:var(--gold); }
+
+/* TOAST */
+.toast { position:fixed; bottom:28px; right:28px; background:#111; border:2px solid var(--green); color:var(--green); font-family:'VT323',monospace; font-size:21px; padding:13px 22px; z-index:999; transform:translateX(200%); transition:transform .3s; box-shadow:0 0 18px rgba(85,255,85,.2); }
+.toast.show { transform:translateX(0); }
+.toast.error { border-color:var(--red); color:var(--red); box-shadow:0 0 18px rgba(255,85,85,.2); }
+
+footer { text-align:center; padding:28px; border-top:1px solid #1a1a1a; color:#333; font-size:17px; }
+footer span { color:var(--green); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Test<span>MC</span></div>
+  <nav>
+    <a href="#">Sklep</a>
+    <a href="#">Regulamin</a>
+    <a href="#">FAQ</a>
+  </nav>
+  <!-- ukryty przycisk właściciela - kliknij 5x w logo -->
+  <button class="btn-admin-trigger" id="admin-trigger" onclick="adminClick()">·</button>
+</header>
+
+<div class="hero">
+  <h1>🛒 SKLEP TESTMC</h1>
+  <p>Serwer: <span>testmc.pl · 1.20.1</span> &nbsp;|&nbsp; Tryb: <span>DEMO</span></p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('surowce',this)">Surowce</button>
+  <button class="tab" onclick="switchTab('bron',this)">Broń</button>
+  <button class="tab" onclick="switchTab('jedzenie',this)">Jedzenie</button>
+</div>
+
+<div id="t-surowce" class="shop-section on">
+  <div class="shop-grid">
+    <div class="pcard" style="--c:#55FFFF" onclick="openBuy('Diamenty x64','9.99','/give {nick} diamond 64')">
+      <span class="pcard-icon">💎</span>
+      <div class="pcard-cat">Surowiec</div>
+      <div class="pcard-name">Diamenty ×64</div>
+      <ul class="perk-list"><li>Pełny stos diamentów</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">9.99 PLN</span></div><button class="btn-buy-card" style="--c:#55FFFF">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#FFAA00" onclick="openBuy('Złoto x64','4.99','/give {nick} gold_ingot 64')">
+      <span class="pcard-icon">🟡</span>
+      <div class="pcard-cat">Surowiec</div>
+      <div class="pcard-name">Złoto ×64</div>
+      <ul class="perk-list"><li>64 złote sztabki</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">4.99 PLN</span></div><button class="btn-buy-card" style="--c:#FFAA00">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#55FF55" onclick="openBuy('Szmaragdy x64','7.99','/give {nick} emerald 64')">
+      <span class="pcard-icon">💚</span>
+      <div class="pcard-cat">Surowiec</div>
+      <div class="pcard-name">Szmaragdy ×64</div>
+      <ul class="perk-list"><li>64 szmaragdy</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">7.99 PLN</span></div><button class="btn-buy-card" style="--c:#55FF55">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#AA00AA" onclick="openBuy('Netherit x16','19.99','/give {nick} netherite_ingot 16')">
+      <span class="badge" style="--c:#AA00AA">🔥 Rare</span>
+      <span class="pcard-icon">🔮</span>
+      <div class="pcard-cat">Surowiec</div>
+      <div class="pcard-name">Netherit ×16</div>
+      <ul class="perk-list"><li>16 sztabek Netherite</li><li>Najlepszy surowiec w grze</li></ul>
+      <div class="pcard-foot"><div><span class="price-old">29.99 PLN</span><span class="price">19.99 PLN</span></div><button class="btn-buy-card" style="--c:#AA00AA">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#8888FF" onclick="openBuy('Obsydian x64','2.99','/give {nick} obsidian 64')">
+      <span class="pcard-icon">🪨</span>
+      <div class="pcard-cat">Surowiec</div>
+      <div class="pcard-name">Obsydian ×64</div>
+      <ul class="perk-list"><li>64 bloki obsydianu</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">2.99 PLN</span></div><button class="btn-buy-card" style="--c:#8888FF">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#55FFFF" onclick="openBuy('Elytra','14.99','/give {nick} elytra 1')">
+      <span class="badge" style="--c:#55FFFF">✨ Nowe</span>
+      <span class="pcard-icon">🪂</span>
+      <div class="pcard-cat">Przedmiot</div>
+      <div class="pcard-name">Elytra</div>
+      <ul class="perk-list"><li>Skrzydła do latania</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">14.99 PLN</span></div><button class="btn-buy-card" style="--c:#55FFFF">Kup</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="t-bron" class="shop-section">
+  <div class="shop-grid">
+    <div class="pcard" style="--c:#55FFFF" onclick="openBuy('Miecz Diamentowy','5.99','/give {nick} diamond_sword 1')">
+      <span class="pcard-icon">⚔️</span>
+      <div class="pcard-cat">Broń</div>
+      <div class="pcard-name">Miecz Diamentowy</div>
+      <ul class="perk-list"><li>Diamentowy miecz</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">5.99 PLN</span></div><button class="btn-buy-card" style="--c:#55FFFF">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#AA00AA" onclick="openBuy('Miecz Netherit','24.99','/give {nick} netherite_sword 1')">
+      <span class="badge" style="--c:#AA00AA">👑 Best</span>
+      <span class="pcard-icon">🗡️</span>
+      <div class="pcard-cat">Broń</div>
+      <div class="pcard-name">Miecz Netherit</div>
+      <ul class="perk-list"><li>Najsilniejszy miecz</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price-old">34.99 PLN</span><span class="price">24.99 PLN</span></div><button class="btn-buy-card" style="--c:#AA00AA">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#FFAA00" onclick="openBuy('Łuk Power IV','8.99','/give {nick} bow{Enchantments:[{id:power,lvl:4}]} 1')">
+      <span class="pcard-icon">🏹</span>
+      <div class="pcard-cat">Broń</div>
+      <div class="pcard-name">Łuk Power IV</div>
+      <ul class="perk-list"><li>Łuk z Power IV</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">8.99 PLN</span></div><button class="btn-buy-card" style="--c:#FFAA00">Kup</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="t-jedzenie" class="shop-section">
+  <div class="shop-grid">
+    <div class="pcard" style="--c:#FF5555" onclick="openBuy('Jabłka x64','1.99','/give {nick} apple 64')">
+      <span class="pcard-icon">🍎</span>
+      <div class="pcard-cat">Jedzenie</div>
+      <div class="pcard-name">Jabłka ×64</div>
+      <ul class="perk-list"><li>64 jabłka</li><li>Trafia od razu do ekwipunku</li></ul>
+      <div class="pcard-foot"><div><span class="price">1.99 PLN</span></div><button class="btn-buy-card" style="--c:#FF5555">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#FFAA00" onclick="openBuy('Złote Jabłka x16','6.99','/give {nick} golden_apple 16')">
+      <span class="badge" style="--c:#FFAA00">⭐ Hit</span>
+      <span class="pcard-icon">🍏</span>
+      <div class="pcard-cat">Jedzenie</div>
+      <div class="pcard-name">Złote Jabłka ×16</div>
+      <ul class="perk-list"><li>16 złotych jabłek</li><li>Absorption + regeneracja</li></ul>
+      <div class="pcard-foot"><div><span class="price">6.99 PLN</span></div><button class="btn-buy-card" style="--c:#FFAA00">Kup</button></div>
+    </div>
+    <div class="pcard" style="--c:#FF5555" onclick="openBuy('Stek x32','2.49','/give {nick} cooked_beef 32')">
+      <span class="pcard-icon">🥩</span>
+      <div class="pcard-cat">Jedzenie</div>
+      <div class="pcard-name">Stek ×32</div>
+      <ul class="perk-list"><li>32 steki</li><li>Najlepsze jedzenie w grze</li></ul>
+      <div class="pcard-foot"><div><span class="price">2.49 PLN</span></div><button class="btn-buy-card" style="--c:#FF5555">Kup</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ZAKUPU -->
+<div class="overlay" id="buy-ov">
+  <div class="modal">
+    <h2 id="buy-title">KUP PRZEDMIOT</h2>
+    <div class="modal-info">Przedmiot: <span id="buy-prod">—</span></div>
+    <div class="modal-info">Cena: <span id="buy-price">—</span> &nbsp;|&nbsp; Tryb: <span style="color:var(--green)">DEMO (bezpłatne)</span></div>
+    <label>Nick Minecraft:</label>
+    <input type="text" id="buy-nick" placeholder="Twój nick na serwerze...">
+    <label>Email (potwierdzenie):</label>
+    <input type="email" id="buy-email" placeholder="twoj@email.com">
+    <div class="modal-btns">
+      <button class="btn-ok" onclick="doBuy()">✔ KUP DEMO</button>
+      <button class="btn-no" onclick="closeAll()">✘ ANULUJ</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SUKCES -->
+<div class="overlay" id="succ-ov">
+  <div class="modal">
+    <div class="succ-box">
+      <span class="big">✅</span>
+      <h2>ZAKUP UDANY!</h2>
+      <p>Nick: <span id="s-nick" style="color:var(--green)">—</span></p>
+      <p>Email: <span id="s-email" style="color:var(--gold)">—</span></p>
+      <div class="cmd" id="s-cmd">—</div>
+      <p style="color:#555;font-size:16px">Komenda zostanie wykonana na serwerze automatycznie.</p>
+      <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+      <div class="succ-status" id="s-status">Łączenie z serwerem...</div>
+      <br>
+      <button class="btn-ok" style="width:100%;margin-top:10px" onclick="closeAll()">✔ ZAMKNIJ</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADMIN LOGIN -->
+<div class="overlay" id="admin-login-ov">
+  <div class="modal" style="border-color:var(--gold)">
+    <h2 style="color:var(--gold)">🔐 PANEL WŁAŚCICIELA</h2>
+    <label>Email:</label>
+    <input type="email" id="adm-email" placeholder="email właściciela...">
+    <label>Hasło:</label>
+    <input type="password" id="adm-pass" placeholder="hasło...">
+    <div class="modal-btns">
+      <button class="btn-ok" style="border-color:var(--gold)!important;color:var(--gold)" onclick="doAdminLogin()">✔ ZALOGUJ</button>
+      <button class="btn-no" onclick="closeAll()">✘ ANULUJ</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL ADMINA -->
+<div class="overlay" id="admin-ov">
+  <div class="modal admin-modal" style="border-color:var(--gold)">
+    <h2 style="color:var(--gold)">👑 PANEL WŁAŚCICIELA — TestMC</h2>
+    <div class="admin-stats">
+      <div class="a-stat"><span class="n" id="a-orders">0</span><div class="l">Zakupów demo</div></div>
+      <div class="a-stat"><span class="n" id="a-users">0</span><div class="l">Unikalnych nicków</div></div>
+      <div class="a-stat"><span class="n" id="a-rev">0.00 PLN</span><div class="l">Przychód (demo)</div></div>
+    </div>
+    <h2 style="color:var(--gold);font-size:11px;margin-bottom:12px">📋 HISTORIA ZAKUPÓW</h2>
+    <table class="orders-table">
+      <thead><tr><th>Nick</th><th>Produkt</th><th>Cena</th><th>Email</th><th>Status</th></tr></thead>
+      <tbody id="orders-body"><tr><td colspan="5" style="text-align:center;color:#333">Brak zakupów</td></tr></tbody>
+    </table>
+    <br>
+    <button class="btn-no" style="width:100%" onclick="closeAll()">✘ ZAMKNIJ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer><p>© 2025 <span>TestMC</span> — Sklep serwerowy &nbsp;|&nbsp; Wersja DEMO</p></footer>
+
+<script>
+const ADMIN_EMAIL = 'ciachowtf3@op.pl';
+const ADMIN_PASS  = 'Test123_';
+
+let currentItem = {};
+let orders = [];
+let adminClicks = 0;
+let adminClickTimer = null;
+
+function switchTab(id, el) {
+  document.querySelectorAll('.shop-section').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('t-' + id).classList.add('on');
+  el.classList.add('active');
+}
+
+function openBuy(name, price, cmd) {
+  currentItem = { name, price, cmd };
+  document.getElementById('buy-title').textContent = '🛒 ' + name;
+  document.getElementById('buy-prod').textContent = name;
+  document.getElementById('buy-price').textContent = price + ' PLN';
+  document.getElementById('buy-nick').value = '';
+  document.getElementById('buy-email').value = '';
+  document.getElementById('buy-ov').classList.add('open');
+}
+
+function doBuy() {
+  const nick = document.getElementById('buy-nick').value.trim();
+  const email = document.getElementById('buy-email').value.trim();
+  if (!nick) { toast('⚠ Wpisz nick!', true); return; }
+  if (!email || !email.includes('@')) { toast('⚠ Wpisz poprawny email!', true); return; }
+
+  const cmd = currentItem.cmd.replace('{nick}', nick);
+  orders.push({ nick, email, product: currentItem.name, price: currentItem.price, cmd, time: new Date().toLocaleTimeString() });
+
+  document.getElementById('buy-ov').classList.remove('open');
+  document.getElementById('s-nick').textContent = nick;
+  document.getElementById('s-email').textContent = email;
+  document.getElementById('s-cmd').textContent = cmd;
+  document.getElementById('s-status').textContent = 'Łączenie z serwerem...';
+  document.getElementById('prog').style.width = '0';
+  document.getElementById('succ-ov').classList.add('open');
+
+  setTimeout(() => {
+    document.getElementById('prog').style.width = '60%';
+    document.getElementById('s-status').textContent = 'Wykonuję komendę...';
+  }, 500);
+  setTimeout(() => {
+    document.getElementById('prog').style.width = '100%';
+    document.getElementById('s-status').textContent = '✅ Gotowe! Sprawdź ekwipunek.';
+  }, 3500);
+}
+
+function closeAll() {
+  document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open'));
+}
+
+// ADMIN
+function adminClick() {
+  adminClicks++;
+  clearTimeout(adminClickTimer);
+  adminClickTimer = setTimeout(() => adminClicks = 0, 2000);
+  if (adminClicks >= 5) {
+    adminClicks = 0;
+    document.getElementById('adm-email').value = '';
+    document.getElementById('adm-pass').value = '';
+    document.getElementById('admin-login-ov').classList.add('open');
+  }
+}
+
+function doAdminLogin() {
+  const e = document.getElementById('adm-email').value.trim();
+  const p = document.getElementById('adm-pass').value;
+  if (e === ADMIN_EMAIL && p === ADMIN_PASS) {
+    document.getElementById('admin-login-ov').classList.remove('open');
+    openAdmin();
+  } else {
+    toast('⚠ Błędny email lub hasło!', true);
+  }
+}
+
+function openAdmin() {
+  const uniq = [...new Set(orders.map(o => o.nick))].length;
+  const rev = orders.reduce((s, o) => s + parseFloat(o.price), 0).toFixed(2);
+  document.getElementById('a-orders').textContent = orders.length;
+  document.getElementById('a-users').textContent = uniq;
+  document.getElementById('a-rev').textContent = rev + ' PLN';
+
+  const tbody = document.getElementById('orders-body');
+  if (orders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#333">Brak zakupów demo</td></tr>';
+  } else {
+    tbody.innerHTML = orders.map(o => `
+      <tr>
+        <td style="color:var(--green)">${o.nick}</td>
+        <td>${o.product}</td>
+        <td style="color:var(--gold)">${o.price} PLN</td>
+        <td style="color:#555">${o.email}</td>
+        <td><span class="status-ok">✔ Demo</span></td>
+      </tr>
+    `).join('');
+  }
+  document.getElementById('admin-ov').classList.add('open');
+}
+
+function toast(msg, err) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeAll(); });
+});
+</script>
+</body>
+</html>
